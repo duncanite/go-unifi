@@ -394,6 +394,7 @@ func At(doc map[string]any, path string) (string, bool) {
 func Write(dir string, kind console.Kind, docs []console.Document) ([]string, error) {
 	target := filepath.Join(dir, kind.Name)
 
+	// #nosec G301 -- a directory of the repository's working tree, made as git makes them; a document holds no secret.
 	if err := os.MkdirAll(target, filesystem.DirPermissionsDefault); err != nil {
 		return nil, fmt.Errorf("%w: creating %s: %w", fault.ErrWriteFailure, target, err)
 	}
