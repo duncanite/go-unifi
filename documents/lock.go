@@ -19,6 +19,7 @@ import (
 // one checkout. The directory is the lock, so Locked creates it when it is
 // missing: dump takes it before the first file exists.
 func Locked(dir string, exclusive bool, function func() error) error {
+	// #nosec G301 -- a directory of the repository's working tree, made as git makes them; a document holds no secret.
 	if err := os.MkdirAll(dir, filesystem.DirPermissionsDefault); err != nil {
 		return fmt.Errorf("%w: creating %s: %w", fault.ErrWriteFailure, dir, err)
 	}
