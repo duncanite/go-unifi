@@ -1,0 +1,12 @@
+description: "unifictl: a UniFi Network console as YAML files. It dumps the controller's documents, plans the difference and applies the files back, with a Go library for the console's API."
+topics:
+  - cli
+  - configuration-as-code
+  - go
+  - golang
+  - infrastructure-as-code
+  - networking
+  - ubiquiti
+  - unifi
+  - unifi-network
+  - yaml
