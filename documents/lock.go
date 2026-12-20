@@ -1,14 +1,22 @@
 package documents
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 
 	"github.com/mycophonic/primordium/fault"
 	"github.com/mycophonic/primordium/filesystem"
-	"github.com/mycophonic/primordium/filesystem/flock"
+	"go.farcloser.world/filesystem/flock"
+	"go.farcloser.world/xos"
 )
+
+// LockName is the lock file of a documents directory: a dotfile, which is
+// neither a document nor in the way of a dump. It is made once and stays,
+// since removing a lock file retires the lock under whoever holds it.
+const LockName = ".lock"
 
 // Locked runs function holding the documents directory's advisory lock:
 // exclusive for a command that writes the files or the console, shared for
@@ -16,23 +24,33 @@ import (
 // apply. Two applies at once would plan from the same snapshot and both
 // create the same documents; in turn, the second finds the first's work
 // and does nothing. The lock is this host's: it orders the invocations on
-// one checkout. The directory is the lock, so Locked creates it when it is
-// missing: dump takes it before the first file exists.
-func Locked(dir string, exclusive bool, function func() error) error {
+// one checkout. The lock is a file in the directory, so Locked creates both
+// when they are missing: dump takes it before the first document exists.
+// The wait for the lock ends with ctx.
+func Locked(ctx context.Context, dir string, exclusive bool, function func() error) error {
 	// #nosec G301 -- a directory of the repository's working tree, made as git makes them; a document holds no secret.
 	if err := os.MkdirAll(dir, filesystem.DirPermissionsDefault); err != nil {
 		return fmt.Errorf("%w: creating %s: %w", fault.ErrWriteFailure, dir, err)
 	}
 
-	defer flock.Cleanup(dir)
+	path := filepath.Join(dir, LockName)
 
-	with := flock.WithReadOnlyLock
-	if exclusive {
-		with = flock.WithLock
+	file, err := xos.OpenFile(path, os.O_RDONLY|os.O_CREATE, filesystem.FilePermissionsDefault)
+	if err != nil {
+		return fmt.Errorf("%w: creating %s: %w", fault.ErrWriteFailure, path, err)
 	}
 
-	err := with(dir, function)
-	if errors.Is(err, flock.ErrLockFail) {
+	if err = file.Close(); err != nil {
+		return fmt.Errorf("%w: creating %s: %w", fault.ErrWriteFailure, path, err)
+	}
+
+	with := flock.WithShared
+	if exclusive {
+		with = flock.WithExclusive
+	}
+
+	err = with(ctx, path, function)
+	if errors.Is(err, flock.ErrLockFail) || errors.Is(err, flock.ErrLockWouldBlock) {
 		return fmt.Errorf("locking %s: %w", dir, err)
 	}
 

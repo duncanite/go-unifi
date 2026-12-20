@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/forkcloser/xos"
 	"github.com/mycophonic/primordium/filesystem"
+	"go.farcloser.world/xos"
 
 	"github.com/duncanite/go-unifi/console"
 	"github.com/duncanite/go-unifi/documents"

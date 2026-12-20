@@ -15,9 +15,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/forkcloser/xos"
 	"github.com/mycophonic/primordium/fault"
 	"github.com/mycophonic/primordium/filesystem"
+	corefs "go.farcloser.world/filesystem"
+	"go.farcloser.world/xos"
 	"go.yaml.in/yaml/v4"
 
 	"github.com/duncanite/go-unifi/console"
@@ -460,7 +461,7 @@ func writeFile(path string, kind console.Kind, doc console.Document) ([]string, 
 		orphans = append(orphans, path+": "+key)
 	}
 
-	if err := filesystem.WriteFile(path, data, filesystem.FilePermissionsDefault); err != nil {
+	if err := corefs.WriteFile(path, data, filesystem.FilePermissionsDefault); err != nil {
 		return nil, fmt.Errorf("%w: writing %s: %w", fault.ErrWriteFailure, path, err)
 	}
 

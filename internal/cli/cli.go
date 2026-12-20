@@ -38,11 +38,10 @@ type exitStatus int
 const requestTimeout = 30 * time.Second
 
 type rootCommand struct {
-	URL         string `default:"https://192.168.1.1"                                              env:"UNIFI_URL"                                                                        help:"The console: scheme and host, with the port when it is not 443."`
-	APIKey      string `env:"UNIFI_API_KEY"                                                        help:"API key minted on the console under Control Plane → Integrations."               required:"true"`
-	Site        string `default:"default"                                                          env:"UNIFI_SITE"                                                                       help:"The Network site."`
-	Fingerprint string `env:"UNIFI_TLS_FINGERPRINT"                                                help:"SHA-256 of the console's certificate, hex, pinned in place of the system roots."`
-	Insecure    bool   `help:"Accept any certificate; for the run that reads the fingerprint off."`
+	URL         string `default:"https://192.168.1.1" env:"UNIFI_URL"                                                                        help:"The console: scheme and host, with the port when it is not 443."`
+	APIKey      string `env:"UNIFI_API_KEY"           help:"API key minted on the console under Control Plane → Integrations."               required:"true"`
+	Site        string `default:"default"             env:"UNIFI_SITE"                                                                       help:"The Network site."`
+	Fingerprint string `env:"UNIFI_TLS_FINGERPRINT"   help:"SHA-256 of the console's certificate, hex, pinned in place of the system roots."`
 
 	Dump  dumpCommand  `cmd:"" help:"Write every managed document the console holds into the directory."`
 	Plan  planCommand  `cmd:"" help:"Show what apply would change. Exit 2 when something would."`
@@ -70,7 +69,7 @@ var (
 )
 
 func (root *rootCommand) reconciler() (*reconcile.Reconciler, error) {
-	httpClient, err := console.HTTPClient(root.Fingerprint, root.Insecure, requestTimeout)
+	httpClient, err := console.HTTPClient(root.URL, root.Fingerprint, requestTimeout)
 	if err != nil {
 		return nil, err
 	}
@@ -129,11 +128,11 @@ func (cmd *dumpCommand) Run(ctx context.Context, root *rootCommand) error {
 		return fmt.Errorf("dumping: %w", err)
 	}
 
-	// Locked creates the directory, which is the lock, before the first
-	// file is written under it.
+	// Locked creates the directory, and its lock in it, before the first
+	// document is written under it.
 	var written []documents.Written
 
-	err = documents.Locked(cmd.Dir, true, func() error {
+	err = documents.Locked(ctx, cmd.Dir, true, func() error {
 		written, err = documents.WriteSet(cmd.Dir, console.Kinds(), set)
 
 		return err
@@ -155,7 +154,7 @@ func (cmd *dumpCommand) Run(ctx context.Context, root *rootCommand) error {
 }
 
 func (cmd *planCommand) Run(ctx context.Context, root *rootCommand) error {
-	return documents.Locked(cmd.Dir, false, func() error {
+	return documents.Locked(ctx, cmd.Dir, false, func() error {
 		_, plan, err := root.plan(ctx, cmd.Dir)
 		if err != nil {
 			return err
@@ -170,7 +169,7 @@ func (cmd *planCommand) Run(ctx context.Context, root *rootCommand) error {
 }
 
 func (cmd *applyCommand) Run(ctx context.Context, root *rootCommand) error {
-	return documents.Locked(cmd.Dir, true, func() error { return cmd.apply(ctx, root) })
+	return documents.Locked(ctx, cmd.Dir, true, func() error { return cmd.apply(ctx, root) })
 }
 
 func (cmd *applyCommand) apply(ctx context.Context, root *rootCommand) error {
