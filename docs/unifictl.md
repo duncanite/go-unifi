@@ -222,8 +222,12 @@ plan from the same snapshot and both create the same documents; in turn, the sec
 finds the first's work done and has nothing to do. The lock is advisory and lives on the
 machine running the tool: two machines against one console are not ordered. It is the
 file `.lock` in the directory, made at the first run and left there: removing it while a
-run holds it lets a second run in. It is not a document: a repository that keeps the
-directory lists `.lock` in its `.gitignore`.
+run holds it lets a second run in. It is not a document. A repository that keeps the
+directory commits it, empty as it is: a checkout then has its lock, and `plan` writes
+nothing into the tree. Without it, a run in a tree it may not write fails.
+
+A run of a version before this lock and a run of this one do not see each other: the
+old lock was on the directory itself. Let the old runs finish first.
 
 ## Not covered
 

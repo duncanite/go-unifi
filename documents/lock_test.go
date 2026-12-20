@@ -3,6 +3,8 @@ package documents_test
 import (
 	"context"
 	"errors"
+	"io/fs"
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -112,5 +114,34 @@ func TestLockedGivesUpWithItsContext(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+// TestLockedWritesThroughNoLink: a lock that is a link to nowhere, as a
+// checkout can hold one, is not followed to make a file elsewhere. It is no
+// lock, and the run is refused without having run.
+func TestLockedWritesThroughNoLink(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	elsewhere := filepath.Join(t.TempDir(), "elsewhere")
+
+	if err := os.Symlink(elsewhere, filepath.Join(dir, documents.LockName)); err != nil {
+		t.Skipf("no symbolic links here: %v", err)
+	}
+
+	for _, exclusive := range []bool{true, false} {
+		err := documents.Locked(t.Context(), dir, exclusive, func() error {
+			t.Error("ran under a lock that is a link to nowhere")
+
+			return nil
+		})
+		if !errors.Is(err, flock.ErrLockFail) {
+			t.Fatalf("exclusive %v: Locked = %v, want ErrLockFail", exclusive, err)
+		}
+
+		if _, err = xos.Stat(elsewhere); !errors.Is(err, fs.ErrNotExist) {
+			t.Fatalf("exclusive %v: the link's target was made: %v", exclusive, err)
+		}
 	}
 }
