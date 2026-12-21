@@ -9,21 +9,12 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/forkcloser/xos"
 	"github.com/mycophonic/primordium/filesystem"
-	"github.com/mycophonic/primordium/network"
+	"go.farcloser.world/xos"
 
 	"github.com/duncanite/go-unifi/console/consoletest"
 	"github.com/duncanite/go-unifi/internal/cli"
 )
-
-// TestMain installs the process default transport app.Main installs, so
-// the tests run against the same wrapped default the binary does.
-func TestMain(m *testing.M) {
-	network.SetDefaults()
-
-	m.Run()
-}
 
 func house(t *testing.T) (*consoletest.Server, []string) {
 	t.Helper()
@@ -264,7 +255,7 @@ func TestTLSPinningRefusesAnotherCertificate(t *testing.T) {
 		&stdout,
 		&stderr,
 	)
-	if code != cli.ExitError || !strings.Contains(stderr.String(), "pinned fingerprint") {
+	if code != cli.ExitError || !strings.Contains(stderr.String(), "pinned") {
 		t.Fatalf("exit = %d, stderr = %q", code, stderr.String())
 	}
 
@@ -276,20 +267,8 @@ func TestTLSPinningRefusesAnotherCertificate(t *testing.T) {
 		&stdout,
 		&stderr,
 	)
-	if code != cli.ExitError || !strings.Contains(stderr.String(), "not a hex SHA-256") {
+	if code != cli.ExitError || !strings.Contains(stderr.String(), "fingerprint") {
 		t.Fatalf("exit = %d, stderr = %q", code, stderr.String())
-	}
-
-	stderr.Reset()
-
-	code = cli.Run(
-		t.Context(),
-		[]string{"--url", srv.URL, "--api-key", consoletest.APIKey, "--insecure", "plan", t.TempDir()},
-		&stdout,
-		&stderr,
-	)
-	if code != cli.ExitOK {
-		t.Fatalf("insecure plan exit = %d: %s", code, stderr.String())
 	}
 }
 

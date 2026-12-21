@@ -9,12 +9,16 @@ golangci:
         rules:
           main:
             # The dependencies unifictl is built on: the house application
-            # toolkit, the file calls with the share mode os lacks on
-            # Windows, the CLI framework, and the YAML parser for the
-            # documents. Everything else stays the baseline's $gostd.
+            # toolkit, the shared primitives (the transport that pins the
+            # console, the atomic write and the lock, the file calls with
+            # the share mode os lacks on Windows), the CLI framework, and
+            # the YAML parser for the documents. Everything else stays the
+            # baseline's $gostd.
             allow:
               - github.com/mycophonic/primordium
-              - github.com/forkcloser/xos
+              - go.farcloser.world/filesystem
+              - go.farcloser.world/xhttp
+              - go.farcloser.world/xos
               - github.com/alecthomas/kong
               - go.yaml.in/yaml/v4
       wrapcheck:
@@ -26,7 +30,7 @@ golangci:
       forbidigo:
         forbid:
           # A file is opened through xos, whose handles let another process
-          # rename or remove it on Windows; a write goes through primordium's
-          # atomic WriteFile, with its permission constants.
+          # rename or remove it on Windows; a write goes through the atomic
+          # WriteFile, with primordium's permission constants.
           - pattern: '^os\.(Open|OpenFile|Create|CreateTemp|ReadFile|WriteFile|ReadDir|Rename)$'
-            msg: "open files through github.com/forkcloser/xos, write them through primordium's filesystem.WriteFile"
+            msg: "open files through go.farcloser.world/xos, write them through go.farcloser.world/filesystem's WriteFile"

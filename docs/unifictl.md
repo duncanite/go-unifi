@@ -36,8 +36,7 @@ Configuration comes from the environment, never from the files:
 The console's certificate is self-signed. With `UNIFI_TLS_FINGERPRINT` set, the
 connection is accepted only when the certificate matches it, and the system roots are not
 consulted. Without it, the system roots apply, which a self-signed certificate fails.
-`--insecure` accepts any certificate; it is for the run that reads the fingerprint off a
-console the first time, or after its certificate has changed.
+A pinned run reaches the console at `UNIFI_URL` and no other host.
 
 Exit statuses:
 
@@ -221,7 +220,14 @@ Invocations on one directory take turns: `dump` and `apply` hold its lock, `plan
 it, so two plans run together and a plan waits for an apply. Two applies at once would
 plan from the same snapshot and both create the same documents; in turn, the second
 finds the first's work done and has nothing to do. The lock is advisory and lives on the
-machine running the tool: two machines against one console are not ordered.
+machine running the tool: two machines against one console are not ordered. It is the
+file `.lock` in the directory, made at the first run and left there: removing it while a
+run holds it lets a second run in. It is not a document. A repository that keeps the
+directory commits it, empty as it is: a checkout then has its lock, and `plan` writes
+nothing into the tree. Without it, a run in a tree it may not write fails.
+
+A run of a version before this lock and a run of this one do not see each other: the
+old lock was on the directory itself. Let the old runs finish first.
 
 ## Not covered
 
