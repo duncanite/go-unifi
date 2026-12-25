@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -235,7 +236,7 @@ func TestDumpThatFailsLeavesNothing(t *testing.T) {
 		t.Fatalf("dump exit = %d with a wrong key, want %d", code, cli.ExitError)
 	}
 
-	if _, err := xos.Stat(dir); err == nil {
+	if _, err := os.Stat(dir); err == nil {
 		t.Fatal("the directory was created although nothing was dumped")
 	}
 }
@@ -315,7 +316,7 @@ func TestDumpLeavesWhatIsNotADocument(t *testing.T) {
 		t.Fatalf("forced dump beside a note: exit %d: %s", code, stderr.String())
 	}
 
-	if _, err := xos.Stat(note); err != nil {
+	if _, err := os.Stat(note); err != nil {
 		t.Fatalf("the note is gone: %v", err)
 	}
 

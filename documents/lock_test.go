@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"go.farcloser.world/filesystem/flock"
-	"go.farcloser.world/xos"
 
 	"github.com/duncanite/go-unifi/documents"
 )
@@ -34,7 +33,7 @@ func TestLockedMakesTheDirectoryAndItsLock(t *testing.T) {
 		t.Fatalf("Locked = %v, ran = %v", err, ran)
 	}
 
-	if info, err := xos.Stat(lock); err != nil || !info.Mode().IsRegular() {
+	if info, err := os.Stat(lock); err != nil || !info.Mode().IsRegular() {
 		t.Fatalf("the lock file: %v, %v", info, err)
 	}
 
@@ -140,7 +139,7 @@ func TestLockedWritesThroughNoLink(t *testing.T) {
 			t.Fatalf("exclusive %v: Locked = %v, want ErrLockFail", exclusive, err)
 		}
 
-		if _, err = xos.Stat(elsewhere); !errors.Is(err, fs.ErrNotExist) {
+		if _, err = os.Stat(elsewhere); !errors.Is(err, fs.ErrNotExist) {
 			t.Fatalf("exclusive %v: the link's target was made: %v", exclusive, err)
 		}
 	}
