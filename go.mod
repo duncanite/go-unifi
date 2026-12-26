@@ -7,7 +7,7 @@ require (
 	github.com/mycophonic/primordium v0.15.2-0.20261225155350-b32deed99ca6
 	go.farcloser.world/filesystem v0.2.0
 	go.farcloser.world/xhttp v0.1.0
-	go.farcloser.world/xos v1.0.0-rc.2
+	go.farcloser.world/xos v1.0.0-rc.3
 	go.yaml.in/yaml/v4 v4.0.0
 )
 
